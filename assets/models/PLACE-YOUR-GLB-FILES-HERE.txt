@@ -1,0 +1,4 @@
+Required files (exact lowercase names):
+  map.glb  - your environment
+  car.glb  - your player vehicle
+Keep your original files unchanged; the game normalizes transforms at runtime.
