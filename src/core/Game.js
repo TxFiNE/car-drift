@@ -184,6 +184,8 @@ export class Game{
   }
   syncRemoteCars(){
     if(!this.car||!this.gscene)return;
+    const now=Date.now();
+    for(const [id,d] of this.remoteDriverStates)if(now-d.updatedAt>5000)this.remoteDriverStates.delete(id);
     for(const [id,d] of this.remoteDriverStates){
       let visual=this.remoteCars.get(id);
       if(!visual){
