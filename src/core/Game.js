@@ -33,6 +33,8 @@ export class Game{
     this.headlights=false;
     this.clock=new THREE.Clock();
     this.spawn={pos:new THREE.Vector3(),yaw:0};
+    this.networkPlayerId=null;this.networkPlayerName='Driver';this.networkActive=false;
+    this.remoteDriverStates=new Map();this.remoteCars=new Map();this.networkSendTimer=0;
     this.remoteDrivers=new Map();
     this.boundNexusMessage=e=>this.handleNexusMessage(e);
     window.addEventListener('message',this.boundNexusMessage);
@@ -84,6 +86,7 @@ export class Game{
     if(window.parent!==window)window.parent.postMessage({type:'NEXUS_DRIVE_READY',version:'1.0.0'},location.origin);
     this.loop=this.loop.bind(this);
     requestAnimationFrame(this.loop);
+    window.parent?.postMessage({type:'NEXUS_DRIVE_READY',version:'1.1.0'},'*');
   }
   handleNexusMessage(event){
     if(window.parent!==window&&(event.source!==window.parent||event.origin!==location.origin))return;
@@ -162,6 +165,47 @@ export class Game{
     $('btn-sound').addEventListener('click',()=>this.toggleMute());
     $('btn-debug').addEventListener('click',()=>this.setDebug($('debug').classList.contains('hidden')));
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.state==='playing')this.pause();});
+    addEventListener('message',e=>{
+      const d=e.data;if(!d||typeof d!=='object')return;
+      if(d.type==='NEXUS_ROOM_INIT'){this.networkPlayerId=String(d.playerId||'driver');this.networkPlayerName=String(d.name||'Driver');this.networkActive=true;}
+      if(d.type==='NEXUS_REMOTE_DRIVERS')this.setRemoteDrivers(d.drivers||[]);
+      if(d.type==='NEXUS_CLEAR_REMOTE_DRIVERS'){this.remoteDriverStates.clear();this.syncRemoteCars();}
+    });
+  }
+  setRemoteDrivers(drivers){
+    const now=Date.now();
+    for(const d of drivers){
+      if(!d||!d.playerId||d.playerId===this.networkPlayerId)continue;
+      if(!Number.isFinite(d.x)||!Number.isFinite(d.y)||!Number.isFinite(d.z)||!Number.isFinite(d.yaw))continue;
+      this.remoteDriverStates.set(d.playerId,{...d,updatedAt:now});
+    }
+    for(const [id,d] of this.remoteDriverStates)if(now-d.updatedAt>5000)this.remoteDriverStates.delete(id);
+    this.syncRemoteCars();
+  }
+  syncRemoteCars(){
+    if(!this.car||!this.gscene)return;
+    for(const [id,d] of this.remoteDriverStates){
+      let visual=this.remoteCars.get(id);
+      if(!visual){
+        const root=new THREE.Group(),model=this.car.pivot.clone(true);
+        model.traverse(o=>{
+          if(!o.isMesh||!o.material)return;
+          const make=m=>{const mat=m.clone();mat.transparent=true;mat.opacity=0.68;mat.depthWrite=false;return mat;};
+          o.material=Array.isArray(o.material)?o.material.map(make):make(o.material);
+          o.castShadow=false;o.receiveShadow=false;
+        });
+        root.add(model);this.gscene.scene.add(root);visual=root;this.remoteCars.set(id,root);
+      }
+      visual.position.set(d.x,d.y-this.tuning.rideHeight,d.z);
+      visual.rotation.order='YXZ';visual.rotation.set(0,d.yaw,0);
+    }
+    for(const [id,visual] of this.remoteCars)if(!this.remoteDriverStates.has(id)){this.gscene.scene.remove(visual);this.remoteCars.delete(id);}
+  }
+  sendNetworkState(dt){
+    if(!this.networkActive||this.state!=='playing')return;
+    this.networkSendTimer+=dt;if(this.networkSendTimer<0.08)return;this.networkSendTimer=0;
+    const v=this.vehicle;
+    window.parent?.postMessage({type:'NEXUS_DRIVE_STATE',driver:{playerId:this.networkPlayerId,name:this.networkPlayerName,x:v.pos.x,y:v.pos.y,z:v.pos.z,yaw:v.yaw,speed:v.speed,mode:this.mode?.name||'FREE ROAM'}},'*');
   }
   toggleMute(){
     this.audio.resume();
@@ -271,6 +315,7 @@ export class Game{
       this.updateRemoteCars(dt);
       this.rig.menuIdle(dt,this.vehicle.pos);
     }
+    this.syncRemoteCars();
     this.effects.update(dt);
     const env=this.gscene.update(dt,this.vehicle.pos);
     if(playing&&env.day<0.25&&!this.headlights){this.headlights=true;this.car.setHeadlights(true);}
