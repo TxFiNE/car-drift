@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>REAL DRIVE</title>
+<meta name="description" content="REAL DRIVE — 3D open-world driving simulator. Free roam, drift, drag."/>
+<link rel="stylesheet" href="./styles/main.css"/>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<section id="loading" class="screen">
+  <div class="load-core">
+    <div class="logo">REAL<span>DRIVE</span></div>
+    <div class="load-tag">OPEN WORLD · DRIFT · DRAG</div>
+    <div class="load-track"><div id="load-bar"></div></div>
+    <div id="load-status">Initializing renderer…</div>
+    <div id="load-tip"></div>
+  </div>
+</section>
+
+<section id="fatal" class="screen hidden">
+  <div class="fatal-card">
+    <div class="fatal-icon">⚠</div>
+    <h2>ASSET LOAD FAILURE</h2>
+    <pre id="fatal-msg"></pre>
+    <ul class="fatal-list">
+      <li>Files must be at <code>assets/models/map.glb</code> and <code>assets/models/car.glb</code> (lowercase, exact names).</li>
+      <li>GitHub Pages paths are case-sensitive. Commit both GLB files to the repo.</li>
+      <li>Do not open via <code>file://</code> — use GitHub Pages or a local static server.</li>
+    </ul>
+    <button id="fatal-retry" class="btn primary">RETRY</button>
+  </div>
+</section>
+
+<header id="topbar" class="hidden">
+  <div class="tb-logo">REAL<span>DRIVE</span></div>
+  <div class="tb-right">
+    <div id="fps-chip">— FPS</div>
+    <button id="btn-debug" class="chip" title="Debug overlay (F3)">DEBUG</button>
+    <button id="btn-sound" class="chip on" title="Mute (M)">SOUND ON</button>
+  </div>
+</header>
+
+<section id="menu" class="screen hidden">
+  <div class="menu-inner">
+    <div class="logo big">REAL<span>DRIVE</span></div>
+    <div class="menu-sub">YOUR MAP · YOUR CAR · NO LIMITS</div>
+    <div class="mode-grid">
+      <button class="mode-card selected" data-mode="freeroam">
+        <div class="mc-icon">🌆</div><div class="mc-name">FREE ROAM</div>
+        <div class="mc-desc">Explore the full map. No timers, no rules.</div>
+        <div class="mc-rec" id="rec-free">TRIP 0.0 km</div>
+      </button>
+      <button class="mode-card" data-mode="drift">
+        <div class="mc-icon">💨</div><div class="mc-name">DRIFT</div>
+        <div class="mc-desc">Chain slides. Build the multiplier. Bank it clean.</div>
+        <div class="mc-rec" id="rec-drift">BEST CHAIN 0</div>
+      </button>
+      <button class="mode-card" data-mode="drag">
+        <div class="mc-icon">🏁</div><div class="mc-name">DRAG RACE</div>
+        <div class="mc-desc">Staged countdown. Reaction time. Trap speed.</div>
+        <div class="mc-rec"><select id="drag-distance"><option value="201">201 m</option><option value="402" selected>402 m</option><option value="804">804 m</option></select> <span id="rec-drag">BEST —</span></div>
+      </button>
+    </div>
+    <div class="menu-actions">
+      <button id="btn-play" class="btn primary xl">▶ &nbsp;PLAY</button>
+      <button id="btn-garage" class="btn xl">GARAGE</button>
+      <button id="btn-settings" class="btn xl">SETTINGS</button>
+    </div>
+    <div class="menu-hints"><kbd>W A S D</kbd> drive · <kbd>SPACE</kbd> handbrake · <kbd>C</kbd> camera · <kbd>L</kbd> lights · <kbd>R</kbd> reset · <kbd>ESC</kbd> pause · gamepad supported</div>
+  </div>
+</section>
+
+<section id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="hud-topleft">
+    <div class="hud-chip" id="hud-mode">FREE ROAM</div>
+    <div class="hud-chip dim" id="hud-clock">12:00</div>
+    <div class="hud-chip dim" id="hud-trip">TRIP 0.00 km</div>
+  </div>
+
+  <div id="drift-panel" class="hidden">
+    <div id="drift-tag">DRIFT</div>
+    <div id="drift-chain">0</div>
+    <div id="drift-mult">×1.0</div>
+    <div class="drift-bank-row">BANKED <span id="drift-bank">0</span></div>
+  </div>
+
+  <div id="race-panel" class="hidden">
+    <div id="stage-lights"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="race-timer">0.000</div>
+    <div class="race-row"><span id="race-speed">0 km/h</span><span id="race-react">RT —</span></div>
+    <div id="race-msg"></div>
+  </div>
+
+  <div id="minimap-wrap"><canvas id="minimap" width="150" height="150"></canvas><div class="mm-ring"></div></div>
+
+  <div id="speedo">
+    <svg viewBox="0 0 200 200">
+      <path id="speedo-bg" class="arc-bg"/>
+      <path id="rpm-arc" class="arc-rpm"/>
+      <g id="ticks"></g>
+      <line id="needle" x1="100" y1="100" x2="100" y2="34"/>
+      <circle cx="100" cy="100" r="6" class="hub"/>
+    </svg>
+    <div class="speedo-center">
+      <div id="speed-num">0</div><div class="speedo-unit">KM/H</div>
+      <div id="gear">N</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="touch" class="hidden">
+    <div class="t-left">
+      <button class="tbtn" data-k="left">◀</button>
+      <button class="tbtn" data-k="right">▶</button>
+    </div>
+    <div class="t-right">
+      <button class="tbtn small" data-k="hb">HB</button>
+      <button class="tbtn" data-k="brake">▼</button>
+      <button class="tbtn accel" data-k="accel">▲</button>
+    </div>
+    <div class="t-sys">
+      <button class="tbtn tiny" id="t-cam">CAM</button>
+      <button class="tbtn tiny" id="t-pause">II</button>
+    </div>
+  </div>
+</section>
+
+<section id="pause" class="screen overlay hidden">
+  <div class="panel narrow">
+    <h2>PAUSED</h2>
+    <button id="p-resume" class="btn primary">RESUME</button>
+    <button id="p-restart" class="btn">RESTART MODE</button>
+    <button id="p-spawn" class="btn">SET SPAWN HERE</button>
+    <button id="p-garage" class="btn">GARAGE</button>
+    <button id="p-settings" class="btn">SETTINGS</button>
+    <button id="p-quit" class="btn danger">QUIT TO MENU</button>
+  </div>
+</section>
+
+<section id="results" class="screen overlay hidden">
+  <div class="panel narrow">
+    <h2 id="res-title">RUN COMPLETE</h2>
+    <div id="res-new" class="newbest hidden">★ NEW BEST</div>
+    <div class="res-grid">
+      <div><label>TIME</label><b id="res-time">—</b></div>
+      <div><label>REACTION</label><b id="res-react">—</b></div>
+      <div><label>TRAP SPEED</label><b id="res-trap">—</b></div>
+      <div><label>BEST</label><b id="res-best">—</b></div>
+    </div>
+    <button id="r-restart" class="btn primary">RUN AGAIN</button>
+    <button id="r-free" class="btn">FREE ROAM</button>
+    <button id="r-menu" class="btn">MENU</button>
+  </div>
+</section>
+
+<section id="garage" class="side hidden">
+  <div class="side-head"><h2>GARAGE</h2><button id="g-close" class="btn small">✕ CLOSE</button></div>
+  <div class="side-body">
+    <h3>PAINT</h3>
+    <div id="paint-swatches"></div>
+    <div class="row"><label>Custom</label><input type="color" id="paint-custom" value="#c8102e"/></div>
+    <div class="ctl"><label>METALLIC <span data-for="g-metal"></span></label><input type="range" id="g-metal" min="0" max="1" step="0.05"/></div>
+    <h3>PERFORMANCE</h3>
+    <div class="ctl"><label>ENGINE POWER <span data-for="g-power"></span></label><input type="range" id="g-power" min="150" max="900" step="10"/></div>
+    <div class="ctl"><label>TOP SPEED <span data-for="g-topspeed"></span></label><input type="range" id="g-topspeed" min="120" max="360" step="5"/></div>
+    <div class="ctl"><label>GRIP <span data-for="g-grip"></span></label><input type="range" id="g-grip" min="0.6" max="1.6" step="0.05"/></div>
+    <div class="ctl"><label>STEERING SENSITIVITY <span data-for="g-steer"></span></label><input type="range" id="g-steer" min="0.5" max="2" step="0.05"/></div>
+    <h3>SUSPENSION</h3>
+    <div class="ctl"><label>STIFFNESS <span data-for="g-stiff"></span></label><input type="range" id="g-stiff" min="0.5" max="2" step="0.05"/></div>
+    <div class="ctl"><label>RIDE HEIGHT <span data-for="g-ride"></span></label><input type="range" id="g-ride" min="0.18" max="0.7" step="0.02"/></div>
+    <h3>CAMERA</h3>
+    <div class="ctl"><label>CHASE DISTANCE <span data-for="g-camdist"></span></label><input type="range" id="g-camdist" min="4" max="14" step="0.5"/></div>
+    <h3>MODEL FIT</h3>
+    <div class="ctl"><label>CAR SCALE <span data-for="g-scale"></span></label><input type="range" id="g-scale" min="0.2" max="5" step="0.05"/></div>
+    <div class="ctl"><label>SPAWN HEIGHT OFFSET <span data-for="g-spawnh"></span></label><input type="range" id="g-spawnh" min="0" max="3" step="0.1"/></div>
+    <div class="row"><label>Flip forward axis</label><input type="checkbox" id="g-flip"/></div>
+    <div id="g-info" class="info-box"></div>
+    <button id="g-reset" class="btn danger">RESET TUNING</button>
+  </div>
+</section>
+
+<section id="settings" class="side hidden">
+  <div class="side-head"><h2>SETTINGS</h2><button id="s-close" class="btn small">✕ CLOSE</button></div>
+  <div class="side-body">
+    <h3>GRAPHICS</h3>
+    <div class="row"><label>Preset</label><select id="s-preset"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></div>
+    <div class="ctl"><label>RESOLUTION SCALE <span data-for="s-res"></span></label><input type="range" id="s-res" min="50" max="150" step="5"/></div>
+    <div class="row"><label>Shadows</label><select id="s-shadows"><option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+    <div class="row"><label>Anti-aliasing (MSAA)</label><input type="checkbox" id="s-aa"/></div>
+    <div class="ctl"><label>FIELD OF VIEW <span data-for="s-fov"></span></label><input type="range" id="s-fov" min="55" max="100" step="1"/></div>
+    <div class="ctl"><label>FOG DENSITY <span data-for="s-fog"></span></label><input type="range" id="s-fog" min="0" max="100" step="1"/></div>
+    <div class="ctl"><label>PARTICLES <span data-for="s-particles"></span></label><input type="range" id="s-particles" min="0" max="100" step="5"/></div>
+    <h3>WORLD</h3>
+    <div class="ctl"><label>TIME OF DAY <span data-for="s-time"></span></label><input type="range" id="s-time" min="0" max="24" step="0.1"/></div>
+    <div class="ctl"><label>DAY CYCLE SPEED <span data-for="s-cycle"></span></label><input type="range" id="s-cycle" min="0" max="100" step="1"/></div>
+    <h3>FEEL</h3>
+    <div class="row"><label>Camera shake</label><input type="checkbox" id="s-shake"/></div>
+    <div class="ctl"><label>VOLUME <span data-for="s-volume"></span></label><input type="range" id="s-volume" min="0" max="100" step="1"/></div>
+    <div class="row"><label>Debug overlay (F3)</label><input type="checkbox" id="s-debug"/></div>
+    <button id="s-reset" class="btn danger">RESET SETTINGS</button>
+  </div>
+</section>
+
+<pre id="debug" class="hidden"></pre>
+<section id="selftest" class="hidden"><h3>SELF-TEST</h3><div id="st-rows"></div><div id="st-sum"></div></section>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
