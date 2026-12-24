@@ -2,21 +2,16 @@ import { $ } from './Utils.js';
 const CONT_KEYS=new Set(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 export class Input{
   constructor(){
-    this.keys=new Set();
-    this.touch={left:false,right:false,accel:false,brake:false,hb:false};
-    this.actions=new Map();
-    this.playing=false;
-    this.override=null;
-    this.gpPrev={};
+    this.keys=new Set();this.touch={left:new Set(),right:new Set(),accel:new Set(),brake:new Set(),hb:new Set()};
+    this.actions=new Map();this.playing=false;this.override=null;this.gpPrev={};
     window.addEventListener('keydown',e=>{
       if(this.playing&&CONT_KEYS.has(e.code))e.preventDefault();
-      if(e.repeat)return;
-      this.keys.add(e.code);
+      if(e.repeat)return;this.keys.add(e.code);
       const map={KeyC:'camera',KeyL:'lights',KeyR:'reset',Escape:'pause',F3:'debug',KeyM:'mute',Enter:'confirm'};
       if(map[e.code])this.fire(map[e.code]);
     });
     window.addEventListener('keyup',e=>this.keys.delete(e.code));
-    window.addEventListener('blur',()=>{this.keys.clear();for(const k in this.touch)this.touch[k]=false;this.fire('blur');});
+    window.addEventListener('blur',()=>{this.keys.clear();Object.values(this.touch).forEach(s=>s.clear());this.fire('blur');});
     this.bindTouch();
   }
   on(name,fn){if(!this.actions.has(name))this.actions.set(name,[]);this.actions.get(name).push(fn);}
@@ -25,12 +20,17 @@ export class Input{
     const coarse=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
     if(coarse)$('touch').classList.remove('hidden');
     document.querySelectorAll('#touch .tbtn[data-k]').forEach(btn=>{
-      const k=btn.dataset.k;
-      const set=v=>e=>{e.preventDefault();this.touch[k]=v;btn.classList.toggle('held',v);};
+      const key=btn.dataset.k,set=v=>e=>{
+        e.preventDefault();
+        if(v)btn.setPointerCapture?.(e.pointerId);
+        if(v)this.touch[key].add(e.pointerId);else this.touch[key].delete(e.pointerId);
+        btn.classList.toggle('held',this.touch[key].size>0);
+      };
       btn.addEventListener('pointerdown',set(true));
       btn.addEventListener('pointerup',set(false));
-      btn.addEventListener('pointerleave',set(false));
       btn.addEventListener('pointercancel',set(false));
+      btn.addEventListener('lostpointercapture',set(false));
+      btn.addEventListener('contextmenu',e=>e.preventDefault());
     });
     $('t-cam').addEventListener('click',()=>this.fire('camera'));
     $('t-pause').addEventListener('click',()=>this.fire('pause'));
@@ -38,17 +38,15 @@ export class Input{
   poll(){
     if(this.override)return this.override;
     const k=this.keys,t=this.touch;
-    let throttle=(k.has('KeyW')||k.has('ArrowUp')||t.accel)?1:0;
-    let brake=(k.has('KeyS')||k.has('ArrowDown')||t.brake)?1:0;
-    let steer=((k.has('KeyA')||k.has('ArrowLeft')||t.left)?1:0)-((k.has('KeyD')||k.has('ArrowRight')||t.right)?1:0);
-    let hb=k.has('Space')||t.hb;
-    const gp=navigator.getGamepads?navigator.getGamepads()[0]:null;
+    let throttle=(k.has('KeyW')||k.has('ArrowUp')||t.accel.size)?1:0;
+    let brake=(k.has('KeyS')||k.has('ArrowDown')||t.brake.size)?1:0;
+    let steer=((k.has('KeyA')||k.has('ArrowLeft')||t.left.size)?1:0)-((k.has('KeyD')||k.has('ArrowRight')||t.right.size)?1:0);
+    let hb=k.has('Space')||t.hb.size>0;
+    const gp=navigator.getGamepads?.()[0];
     if(gp){
-      const ax=gp.axes[0]||0;
-      if(Math.abs(ax)>0.12)steer=-ax;
-      const rt=gp.buttons[7]?.value||0, lt=gp.buttons[6]?.value||0;
-      if(rt>0.05)throttle=rt;
-      if(lt>0.05)brake=lt;
+      const ax=gp.axes[0]||0;if(Math.abs(ax)>0.12)steer=-ax;
+      const rt=gp.buttons[7]?.value||0,lt=gp.buttons[6]?.value||0;
+      if(rt>0.05)throttle=rt;if(lt>0.05)brake=lt;
       if(gp.buttons[0]?.pressed)hb=true;
       const edge=(i,name)=>{const p=!!gp.buttons[i]?.pressed;if(p&&!this.gpPrev[i])this.fire(name);this.gpPrev[i]=p;};
       edge(3,'camera');edge(1,'reset');edge(9,'pause');edge(2,'lights');
