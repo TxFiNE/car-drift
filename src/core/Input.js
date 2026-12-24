@@ -3,7 +3,7 @@ const CONT_KEYS=new Set(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 export class Input{
   constructor(){
     this.keys=new Set();this.touch={left:new Set(),right:new Set(),accel:new Set(),brake:new Set(),hb:new Set()};
-    this.actions=new Map();this.playing=false;this.override=null;this.gpPrev={};this.displayOnly=false;
+    this.actions=new Map();this.playing=false;this.override=null;this.gpPrev={};this.displayOnly=new URLSearchParams(location.search).get("nexusDisplayOnly")==="1";
     window.addEventListener("message",e=>{if(e.data?.type==="NEXUS_SET_DISPLAY_ONLY"){this.displayOnly=e.data.value!==false;if(this.displayOnly){this.keys.clear();Object.values(this.touch).forEach(s=>s.clear());$("touch")?.classList.add("hidden");}}});
     window.addEventListener('keydown',e=>{
       if(this.displayOnly)return;
