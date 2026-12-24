@@ -168,6 +168,8 @@ export class Game{
     addEventListener('message',e=>{
       const d=e.data;if(!d||typeof d!=='object')return;
       if(d.type==='NEXUS_ROOM_INIT'){this.networkPlayerId=String(d.playerId||'driver');this.networkPlayerName=String(d.name||'Driver');this.networkActive=true;}
+      if(d.type==='NEXUS_DRIVE_CONTROLLER_INPUT'&&d.state){const s=d.state;this.input.setExternalInput({steer:s.moveX,throttle:s.sprint?1:Math.max(0,-(Number(s.moveY)||0)),brake:s.pass?1:Math.max(0,Number(s.moveY)||0),handbrake:!!s.shoot});if(s.switchPlayer&&!this._driveCamHeld){this.input.fire('camera');}this._driveCamHeld=!!s.switchPlayer;}
+      if(d.type==='NEXUS_DRIVE_CONTROLLER_CLEAR')this.input.setExternalInput(null);
       if(d.type==='NEXUS_REMOTE_DRIVERS')this.setRemoteDrivers(d.drivers||[]);
       if(d.type==='NEXUS_CLEAR_REMOTE_DRIVERS'){this.remoteDriverStates.clear();this.syncRemoteCars();}
     });
