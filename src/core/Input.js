@@ -3,8 +3,10 @@ const CONT_KEYS=new Set(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 export class Input{
   constructor(){
     this.keys=new Set();this.touch={left:new Set(),right:new Set(),accel:new Set(),brake:new Set(),hb:new Set()};
-    this.actions=new Map();this.playing=false;this.override=null;this.gpPrev={};
+    this.actions=new Map();this.playing=false;this.override=null;this.gpPrev={};this.displayOnly=false;
+    window.addEventListener("message",e=>{if(e.data?.type==="NEXUS_SET_DISPLAY_ONLY"){this.displayOnly=e.data.value!==false;if(this.displayOnly){this.keys.clear();Object.values(this.touch).forEach(s=>s.clear());$("touch")?.classList.add("hidden");}}});
     window.addEventListener('keydown',e=>{
+      if(this.displayOnly)return;
       if(this.playing&&CONT_KEYS.has(e.code))e.preventDefault();
       if(e.repeat)return;this.keys.add(e.code);
       const map={KeyC:'camera',KeyL:'lights',KeyR:'reset',Escape:'pause',F3:'debug',KeyM:'mute',Enter:'confirm'};
@@ -37,6 +39,7 @@ export class Input{
   }
   setExternalInput(input){if(!input){this.override=null;return;}const next={throttle:Math.max(0,Math.min(1,Number(input.throttle)||0)),brake:Math.max(0,Math.min(1,Number(input.brake)||0)),steer:Math.max(-1,Math.min(1,Number(input.steer)||0)),handbrake:!!input.handbrake};this.override=(next.throttle>0.001||next.brake>0.001||Math.abs(next.steer)>0.001||next.handbrake)?next:null;}
   poll(){
+    if(this.displayOnly)return this.override||{throttle:0,brake:0,steer:0,handbrake:false};
     if(this.override)return this.override;
     const k=this.keys,t=this.touch;
     let throttle=(k.has('KeyW')||k.has('ArrowUp')||t.accel.size)?1:0;
