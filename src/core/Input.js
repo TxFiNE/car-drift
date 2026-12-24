@@ -35,6 +35,7 @@ export class Input{
     $('t-cam').addEventListener('click',()=>this.fire('camera'));
     $('t-pause').addEventListener('click',()=>this.fire('pause'));
   }
+  setExternalInput(input){this.override=input?{throttle:Math.max(0,Math.min(1,Number(input.throttle)||0)),brake:Math.max(0,Math.min(1,Number(input.brake)||0)),steer:Math.max(-1,Math.min(1,Number(input.steer)||0)),handbrake:!!input.handbrake}:null;}
   poll(){
     if(this.override)return this.override;
     const k=this.keys,t=this.touch;
