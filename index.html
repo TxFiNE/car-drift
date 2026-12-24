@@ -181,8 +181,16 @@
     <h3>SUSPENSION</h3>
     <div class="ctl"><label>STIFFNESS <span data-for="g-stiff"></span></label><input type="range" id="g-stiff" min="0.5" max="2" step="0.05"/></div>
     <div class="ctl"><label>RIDE HEIGHT <span data-for="g-ride"></span></label><input type="range" id="g-ride" min="0.18" max="0.7" step="0.02"/></div>
-    <h3>CAMERA</h3>
-    <div class="ctl"><label>CHASE DISTANCE <span data-for="g-camdist"></span></label><input type="range" id="g-camdist" min="4" max="14" step="0.5"/></div>
+    <h3>CAMERA · QUICK SETUP</h3>
+    <div class="ctl"><label>CHASE DISTANCE <span data-for="g-camdist"></span></label><input type="range" id="g-camdist" min="2" max="40" step="0.1"/></div>
+    <h3>ADVANCED CAMERA · ALL MODES</h3>
+    <div class="row"><label for="cam-mode">Camera mode</label><select id="cam-mode"><option value="chase">Chase</option><option value="cockpit">Cockpit</option><option value="hood">Hood</option><option value="bumper">Bumper</option><option value="orbit">Free orbit</option></select></div>
+    <div class="ctl"><label>HORIZONTAL ANGLE <span id="cam-yaw-value"></span></label><div class="cam-adjust"><button data-cam-adjust="yaw" data-dir="down">−</button><input id="cam-yaw" type="range" min="-180" max="180" step="0.1"/><button data-cam-adjust="yaw" data-dir="up">+</button></div></div>
+    <div class="ctl"><label>VERTICAL ANGLE <span id="cam-pitch-value"></span></label><div class="cam-adjust"><button data-cam-adjust="pitch" data-dir="down">−</button><input id="cam-pitch" type="range" min="-5" max="80" step="0.1"/><button data-cam-adjust="pitch" data-dir="up">+</button></div></div>
+    <div class="ctl"><label>DISTANCE / LOOK RANGE <span id="cam-distance-value"></span></label><div class="cam-adjust"><button data-cam-adjust="distance" data-dir="down">−</button><input id="cam-distance" type="range" min="2" max="45" step="0.05"/><button data-cam-adjust="distance" data-dir="up">+</button></div></div>
+    <div class="ctl"><label>CAMERA HEIGHT <span id="cam-height-value"></span></label><div class="cam-adjust"><button data-cam-adjust="height" data-dir="down">−</button><input id="cam-height" type="range" min="-3" max="5" step="0.05"/><button data-cam-adjust="height" data-dir="up">+</button></div></div>
+    <div class="ctl"><label>LOOK TARGET HEIGHT <span id="cam-look-value"></span></label><div class="cam-adjust"><button data-cam-adjust="look" data-dir="down">−</button><input id="cam-look" type="range" min="-2" max="4" step="0.05"/><button data-cam-adjust="look" data-dir="up">+</button></div></div>
+    <button id="cam-reset" class="btn">RESET THIS CAMERA MODE</button>
     <h3>MODEL FIT</h3>
     <div class="ctl"><label>CAR SCALE <span data-for="g-scale"></span></label><input type="range" id="g-scale" min="0.2" max="5" step="0.05"/></div>
     <div class="ctl"><label>SPAWN HEIGHT OFFSET <span data-for="g-spawnh"></span></label><input type="range" id="g-spawnh" min="0" max="3" step="0.1"/></div>
