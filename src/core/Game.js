@@ -67,6 +67,7 @@ export class Game{
     this.vehicle.onGear=()=>this.audio.shift();
     this.menu.loadProgress(0.97,'Baking minimap...');
     this.env.bakeMinimap(this.gscene.renderer,this.gscene.scene,[this.car.root,this.effects.group]);
+    this.rig.setConfig('chase','distance',this.tuning.camDist);
     this.garage=new Garage(this);
     this.settingsUI=new SettingsUI(this);
     this.applySettings();
@@ -148,7 +149,7 @@ export class Game{
     saveJSON('rd_spawn_v1',{sig:this.envSignature(),pos:this.spawn.pos.toArray(),yaw:this.spawn.yaw});
     this.hud.toast('SPAWN POINT SAVED');this.audio.click();
   }
-  openGarage(from){this.uiReturn=from;this.menu.showPause(false);if(from==='menu')this.menu.hideMenu();this.garage.open();this.rig.setMode('orbit');}
+  openGarage(from){this.uiReturn=from;this.menu.showPause(false);if(from==='menu')this.menu.hideMenu();this.rig.setMode('orbit');this.garage.open();}
   openSettings(from){this.uiReturn=from;this.menu.showPause(false);if(from==='menu')this.menu.hideMenu();this.settingsUI.open();}
   closePanels(){
     this.garage.close();this.settingsUI.close();
