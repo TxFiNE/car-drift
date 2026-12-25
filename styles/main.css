@@ -196,3 +196,138 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);cursor:point
   #touch .t-left{bottom:18px}
   #touch .t-right{bottom:18px}
 }
+
+
+/* NEXUS DRIVE — dedicated automotive layout (not the football-game shell) */
+#menu{
+  align-items:center;
+  justify-content:flex-start;
+  padding:0 clamp(18px,5vw,76px);
+  background:
+    linear-gradient(90deg,rgba(3,5,10,.94) 0%,rgba(3,5,10,.82) 42%,rgba(3,5,10,.24) 100%),
+    radial-gradient(ellipse at 78% 48%,rgba(255,45,63,.13),transparent 42%);
+}
+.menu-inner{
+  width:min(1180px,100%);
+  max-height:94vh;
+  display:grid;
+  grid-template-columns:minmax(300px,.88fr) minmax(380px,1.12fr);
+  grid-template-areas:
+    "brand modes"
+    "subtitle modes"
+    "actions modes"
+    "hints modes";
+  align-content:center;
+  align-items:center;
+  column-gap:clamp(28px,5vw,76px);
+  row-gap:12px;
+  text-align:left;
+}
+.menu-inner>.logo.big{grid-area:brand;font-size:clamp(3.2rem,7vw,6.2rem);line-height:.98;letter-spacing:.18em;text-indent:0}
+.menu-sub{grid-area:subtitle;margin:0;color:#aab4c7;letter-spacing:.32em;line-height:1.8;font-size:.72rem}
+.mode-grid{
+  grid-area:modes;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  margin:0;
+  width:100%;
+}
+.mode-card{
+  min-height:112px;
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr) auto;
+  grid-template-rows:auto 1fr;
+  align-items:center;
+  column-gap:16px;
+  padding:17px 20px;
+  border-radius:12px;
+  background:linear-gradient(105deg,rgba(15,22,35,.96),rgba(7,11,19,.88));
+  border-color:rgba(139,150,173,.22);
+  text-align:left;
+}
+.mode-card::before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:3px;
+  background:var(--red);
+  opacity:.22;
+  transition:.2s;
+}
+.mode-card.selected{
+  border-color:rgba(255,45,63,.78);
+  background:linear-gradient(105deg,rgba(63,15,28,.82),rgba(9,14,24,.94));
+  box-shadow:0 12px 38px rgba(0,0,0,.32),inset 0 0 28px rgba(255,45,63,.06);
+}
+.mode-card.selected::before{opacity:1}
+.mode-card::after{display:none}
+.mc-icon{grid-column:1;grid-row:1/3;font-size:2rem;text-align:center;filter:drop-shadow(0 5px 12px rgba(255,45,63,.24))}
+.mc-name{grid-column:2;grid-row:1;margin:0;font-size:.9rem;letter-spacing:.24em}
+.mc-desc{grid-column:2;grid-row:2;min-height:0;margin-top:5px;font-size:.74rem;max-width:330px}
+.mc-rec{grid-column:3;grid-row:1/3;margin:0;text-align:right;white-space:nowrap;font-size:.65rem}
+.mc-rec select{display:block;margin:0 0 7px auto}
+.menu-actions{grid-area:actions;justify-content:flex-start;gap:10px;margin-top:8px}
+.menu-actions .btn.xl{padding:.95rem 1.5rem;font-size:.78rem}
+.menu-actions #btn-play{min-width:150px}
+.menu-hints{grid-area:hints;margin:10px 0 0;max-width:540px;font-size:.68rem;line-height:2;color:#8792a8}
+#topbar{padding:14px clamp(14px,2.4vw,32px);background:linear-gradient(180deg,rgba(3,5,10,.9),rgba(3,5,10,.12))}
+.tb-logo{font-size:1.02rem;letter-spacing:.34em}
+#hud-topleft{top:64px;left:18px;gap:7px}
+.hud-chip{backdrop-filter:blur(8px);padding:8px 13px;font-size:.66rem}
+#minimap-wrap{top:62px;right:20px;width:132px;height:132px}
+#speedo{right:26px;bottom:24px;width:clamp(170px,20vw,230px)}
+#drift-panel,#race-panel{top:12%;padding:14px 22px;border:1px solid rgba(139,150,173,.18);border-radius:14px;background:rgba(5,8,15,.54);backdrop-filter:blur(10px)}
+#toast{top:70px}
+#touch .tbtn{box-shadow:0 8px 24px rgba(0,0,0,.32);backdrop-filter:blur(8px)}
+@media(max-width:760px){
+  #menu{padding:0 14px;align-items:center;justify-content:center}
+  .menu-inner{
+    width:min(560px,100%);
+    max-height:94dvh;
+    overflow-y:auto;
+    padding:24px 0 max(18px,env(safe-area-inset-bottom));
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:10px;
+    text-align:left;
+  }
+  .menu-inner>.logo.big{font-size:clamp(2.6rem,12vw,4.2rem);letter-spacing:.16em}
+  .menu-sub{font-size:.58rem;letter-spacing:.24em;margin:0 0 5px}
+  .mode-grid{display:flex;gap:8px}
+  .mode-card{min-height:78px;grid-template-columns:42px minmax(0,1fr) auto;column-gap:10px;padding:10px 12px}
+  .mc-icon{font-size:1.45rem}
+  .mc-name{font-size:.72rem;letter-spacing:.16em}
+  .mc-desc{font-size:.63rem;line-height:1.35;margin-top:3px}
+  .mc-rec{font-size:.57rem;white-space:normal;max-width:94px}
+  .mc-rec select{font-size:.58rem;max-width:88px}
+  .menu-actions{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:7px;margin-top:4px}
+  .menu-actions .btn.xl{min-width:0;padding:.82rem .45rem;font-size:.62rem;letter-spacing:.08em}
+  .menu-hints{display:none}
+  #minimap-wrap{width:88px;height:88px;top:54px;right:10px}
+  #hud-topleft{top:54px;left:10px}
+  .hud-chip{padding:6px 9px;font-size:.58rem}
+  #speedo{right:12px;bottom:clamp(104px,17vh,140px);width:clamp(108px,29vw,140px)}
+  #drift-panel,#race-panel{top:12%;padding:9px 13px}
+  #race-timer{font-size:2rem}
+  #stage-lights{gap:7px}
+  #stage-lights i{width:16px;height:16px}
+}
+@media(max-width:380px){
+  .mode-card{grid-template-columns:34px minmax(0,1fr) 78px;padding:9px}
+  .mc-desc{font-size:.58rem}
+  .mc-rec{font-size:.52rem}
+  .menu-actions .btn.xl{font-size:.56rem}
+}
+@media(orientation:landscape) and (max-width:900px){
+  #menu{padding:0 18px}
+  .menu-inner{max-height:96dvh;display:grid;grid-template-columns:minmax(190px,.8fr) minmax(260px,1.2fr);grid-template-areas:"brand modes" "subtitle modes" "actions modes";column-gap:18px;row-gap:7px}
+  .menu-inner>.logo.big{font-size:clamp(2.2rem,6vw,3.8rem)}
+  .mode-card{min-height:65px;padding:8px 10px}
+  .mc-icon{font-size:1.25rem}
+  .mc-desc{font-size:.58rem}
+  .menu-hints{display:none}
+  .menu-actions{display:flex;flex-wrap:wrap}
+  .menu-actions .btn.xl{padding:.65rem .85rem}
+}
