@@ -5,9 +5,10 @@ export const CAMERA_MODES=['chase','cockpit','hood','bumper','orbit'];
 export const CAMERA_NAMES={chase:'CHASE',cockpit:'COCKPIT',hood:'HOOD',bumper:'BUMPER',orbit:'FREE ORBIT'};
 const DEFAULTS={
   chase:{yaw:0,pitch:13,distance:7.5,height:0,look:1.0},
-  cockpit:{yaw:0,pitch:2,distance:18,height:0,look:0.25},
-  hood:{yaw:0,pitch:3,distance:22,height:0,look:0.55},
-  bumper:{yaw:0,pitch:1,distance:24,height:0,look:0.3},
+  // Interior views aim slightly down the road; distance controls aim direction, not camera offset.
+  cockpit:{yaw:0,pitch:-2.5,distance:42,height:0,look:-0.02},
+  hood:{yaw:0,pitch:-3.5,distance:58,height:0,look:-0.08},
+  bumper:{yaw:0,pitch:-2.2,distance:72,height:0,look:-0.10},
   orbit:{yaw:35,pitch:20,distance:9,height:0,look:0.8}
 };
 const _p=new THREE.Vector3(),_target=new THREE.Vector3(),_forward=new THREE.Vector3(),_right=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
@@ -76,13 +77,25 @@ export class CameraRig{
       _target.copy(base).addScaledVector(_forward,4).add(_up.clone().multiplyScalar(c.look));
       this.look.lerp(_target,1-Math.exp(-9*dt));
     }else{
-      const off=this.mode==='cockpit'?[ -dims.width*0.18,dims.height*0.48,dims.length*0.20 ]
-        :this.mode==='hood'?[0,dims.height*0.72,dims.length*0.30]
-        :[0,dims.height*0.22,dims.length*0.58];
-      _p.copy(base).addScaledVector(_right,off[0]).add(_up.clone().multiplyScalar(off[1]+c.height)).addScaledVector(new THREE.Vector3(Math.sin(vehicle.yaw),0,Math.cos(vehicle.yaw)),off[2]);
+      // Camera mounts are measured from the normalized car bounds (front is +Z).
+      // Cockpit: eye point inside the cabin. Hood: above the bonnet. Bumper: just ahead of the front fascia.
+      const off=this.mode==='cockpit'
+        ?[-dims.width*0.08,dims.height*0.68,dims.length*0.035]
+        :this.mode==='hood'
+          ?[0,dims.height*0.66,dims.length*0.34]
+          :[0,dims.height*0.30,dims.length*0.5+0.18];
+      const carForward=_forward.set(Math.sin(vehicle.yaw),0,Math.cos(vehicle.yaw));
+      _p.copy(base)
+        .addScaledVector(_right,off[0])
+        .add(_up.clone().multiplyScalar(off[1]+c.height))
+        .addScaledVector(carForward,off[2]);
       this.pos.lerp(_p,1-Math.exp(-18*dt));
       const aimYaw=rad(vehicle.yaw+c.yaw),aimPitch=rad(c.pitch);
-      _forward.set(Math.sin(aimYaw)*Math.cos(aimPitch),Math.sin(aimPitch),Math.cos(aimYaw)*Math.cos(aimPitch));
+      _forward.set(
+        Math.sin(aimYaw)*Math.cos(aimPitch),
+        Math.sin(aimPitch),
+        Math.cos(aimYaw)*Math.cos(aimPitch)
+      );
       _target.copy(this.pos).addScaledVector(_forward,c.distance).add(_up.clone().multiplyScalar(c.look));
       this.look.lerp(_target,1-Math.exp(-18*dt));
     }
