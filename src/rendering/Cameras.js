@@ -76,9 +76,9 @@ export class CameraRig{
       _target.copy(base).addScaledVector(_forward,4).add(_up.clone().multiplyScalar(c.look));
       this.look.lerp(_target,1-Math.exp(-9*dt));
     }else{
-      const off=this.mode==='cockpit'?[ -dims.width*0.18,dims.height*0.66,dims.length*0.04 ]
-        :this.mode==='hood'?[0,dims.height*0.8,dims.length*0.26]
-        :[0,dims.height*0.3,dims.length*0.52];
+      const off=this.mode==='cockpit'?[ -dims.width*0.18,dims.height*0.48,dims.length*0.20 ]
+        :this.mode==='hood'?[0,dims.height*0.72,dims.length*0.30]
+        :[0,dims.height*0.22,dims.length*0.58];
       _p.copy(base).addScaledVector(_right,off[0]).add(_up.clone().multiplyScalar(off[1]+c.height)).addScaledVector(new THREE.Vector3(Math.sin(vehicle.yaw),0,Math.cos(vehicle.yaw)),off[2]);
       this.pos.lerp(_p,1-Math.exp(-18*dt));
       const aimYaw=rad(vehicle.yaw+c.yaw),aimPitch=rad(c.pitch);
