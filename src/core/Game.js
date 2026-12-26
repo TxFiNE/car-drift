@@ -92,16 +92,19 @@ export class Game{
     if(window.parent!==window&&(event.source!==window.parent||event.origin!==location.origin))return;
     const data=event.data;
     if(!data||typeof data!=='object')return;
-    if(data.type==='NEXUS_DRIVE_INPUT'&&typeof data.clientId==='string'){
+    if((data.type==='NEXUS_DRIVE_INPUT'||data.type==='NEXUS_DRIVE_CONTROLLER_INPUT')&&typeof data.clientId==='string'){
       const id=data.clientId.slice(0,64);
       const state=data.state||{};
       const clean={
         moveX:clamp(Number(state.moveX)||0,-1,1),
         moveY:clamp(Number(state.moveY)||0,-1,1),
-        shoot:!!state.shoot,pass:!!state.pass,sprint:!!state.sprint
+        shoot:!!state.shoot,pass:!!state.pass,sprint:!!state.sprint,
+        switchPlayer:!!state.switchPlayer
       };
       const driver=this.ensureRemoteDriver(id,String(data.name||'Driver').slice(0,18));
-      driver.input=clean;
+      if(driver)driver.input=clean;
+      if(clean.switchPlayer&&!this.nexusCameraHeld)this.input?.fire('camera');
+      this.nexusCameraHeld=clean.switchPlayer;
     }else if(data.type==='NEXUS_DRIVE_REMOVE'&&typeof data.clientId==='string'){
       this.removeRemoteDriver(data.clientId);
     }else if(data.type==='NEXUS_DRIVE_CLEAR'){
@@ -133,7 +136,7 @@ export class Game{
     for(const d of this.remoteDrivers.values()){
       const s=d.input;
       const input={
-        steer:s.moveX,
+        steer:-s.moveX,
         throttle:clamp(Math.max(0,-s.moveY)*(s.sprint?1.18:1),0,1),
         brake:Math.max(clamp(s.moveY,0,1),s.pass?0.85:0),
         handbrake:s.shoot
@@ -143,7 +146,7 @@ export class Game{
   }
   updateRemoteCars(dt){
     for(const d of this.remoteDrivers.values()){
-      d.car.update(dt,d.vehicle,{throttle:0,brake:0,steer:d.input.moveX,handbrake:d.input.shoot});
+      d.car.update(dt,d.vehicle,{throttle:0,brake:0,steer:-d.input.moveX,handbrake:d.input.shoot});
     }
   }
   envSignature(){const b=this.env.box;return`${b.min.x.toFixed(0)}_${b.max.x.toFixed(0)}_${b.max.z.toFixed(0)}`;}
